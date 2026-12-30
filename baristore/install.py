@@ -252,6 +252,18 @@ def save_installed(entries):
         state.write_private(registry_path(), json.dumps([e.json() for e in entries], indent=2))
     except OSError as e:
         raise InstallError("Could not save the app list. Check free space and try again.") from e
+    write_widget(entries)
+
+
+def write_widget(entries):
+    """Names and expiry times for the Scriptable widget, in a file the Files app shows. Written in place, not
+    replaced, so Scriptable's bookmark stays on it."""
+    try:
+        text = json.dumps([{"name": e.name, "expires": e.expires} for e in entries if e.expires > 0])
+        with open(os.path.join(state.exports(), "mystore-widget.json"), "w", encoding="utf-8") as f:
+            f.write(text)
+    except OSError:
+        pass        # the widget is never a reason for an install or a refresh to fail
 
 
 def now():

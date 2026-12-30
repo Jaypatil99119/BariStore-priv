@@ -336,6 +336,7 @@ class App:
             if task:
                 self.i["task"] = task
             prune_files()
+            install.write_widget(install.installed())
 
     @property
     def apple_pair(self):
