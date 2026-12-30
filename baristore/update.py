@@ -54,6 +54,7 @@ def published():
 
 
 def newer_available():
+    return None
     """The newer build the branch holds (its version), else None."""
     version = published()
     return version if key(version) > key(VERSION) else None
@@ -114,6 +115,7 @@ def saw():
 
 
 def download_and_replace(step):
+    raise RuntimeError("Self-update is off in this private copy.")
     """The newest build in place of this one; its version, or None when this
     one is the newest."""
     step("Asking for the newest build")

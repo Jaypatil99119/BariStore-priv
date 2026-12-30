@@ -891,6 +891,12 @@ def action(app, r, web):
             return started("Saving", lambda a: a.save_records(), renew=False)
         if name == "clear_offline":
             return ok(app.clear_offline())
+        if name == "bx_status":
+            return {"ok": True, "data": app.bx_status()}
+        if name == "drop_list":
+            return {"ok": True, "data": drop_list(app)}
+        if name == "drop_trash":
+            return {"ok": True, "data": drop_trash(app, _s(r, "path"))}
         if name == "clear_cache":
             return ok(app.clear_cache())
         if name == "clear_ipas":
@@ -1108,3 +1114,49 @@ def action(app, r, web):
         if isinstance(e, (gsa.SessionEnded, portal.SessionEnded)):
             failed["signin"] = True     # the page offers Sign in again with it
         return failed
+
+# mystore-drop
+
+def _drop_file():
+    return state.path("mystore-drops.json")
+
+def _drop_rows():
+    rows = state.read_json(_drop_file())
+    return [r for r in rows if os.path.isfile(r.get("path", ""))] if isinstance(rows, list) else []
+
+def _drop_save(rows):
+    state.write_private(_drop_file(), json.dumps(rows[:30]))
+
+_drop_plain = Handler._uploaded
+
+def _drop_uploaded(self, path, n, started):
+    r = _drop_plain(self, path, n, started)
+    if r.get("ok"):
+        _drop_save([dict(r, at=time.time())] + _drop_rows())
+    return r
+
+Handler._uploaded = _drop_uploaded
+
+def drop_list(app):
+    inbox = os.path.expanduser("~/Documents/Inbox")
+    for name in os.listdir(inbox) if os.path.isdir(inbox) else []:
+        src = os.path.join(inbox, name)
+        if name.lower().endswith(".ipa"):
+            try:
+                bundle.peek(src)        # a file still arriving or damaged stays where it is
+                os.makedirs(state.path("ipas"), exist_ok=True)
+                path = os.path.join(state.path("ipas"), "added-%s.ipa" % os.urandom(6).hex())
+                os.replace(src, path)
+                Handler._uploaded(None, path, os.path.getsize(path), None)
+            except Exception as e:
+                log("drop: %s: %s" % (name, e))
+    used = app.stored_names()
+    return [dict(r, used=r["path"] in used) for r in _drop_rows()]
+
+def drop_trash(app, path):
+    rows = _drop_rows()
+    if any(r["path"] == path for r in rows):
+        if path not in app.stored_names():   # never delete what an installed app is signed from
+            os.remove(path)
+        _drop_save([r for r in rows if r["path"] != path])
+    return drop_list(app)

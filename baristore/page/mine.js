@@ -424,3 +424,73 @@ async function loadAppIds(asked) {
   appIdsLoading = false;
   if (!r.ok) { appIdsError = signInError(r) || "Could not load the App IDs."; appIdsSignIn = !!r.signin; render(); }
 }
+
+/* mystore-neon */
+
+const plainApps = VIEWS.home_apps;
+VIEWS.home_apps = (p) => {
+  const next = (S.installed || []).filter((i) => i.expires).sort((a, b) => a.expires - b.expires)[0];
+  const left = next && appLeft(next);
+  const hero = left ? `<div class="neon-hero"><small>MYSTORE · NEXT REFRESH</small><b class="${left.cls}">${left.short}</b>
+    <div class="muted small" dir="auto">${esc(next.name)} · ${esc(dateText(next.expires, true))}</div>
+    <div class="neon-bar"><i style="width:${Math.round(left.part * 100)}%"></i></div></div>` : "";
+  return plainApps(p).replace("</h1></div>", () => "</h1></div>" + hero);
+};
+
+/* mystore-bento */
+
+let bentoBusy = "";
+const BX_SYNC = '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>';
+const bxColour = (ms) => ms <= 0 ? ["#e11d48", "#fb7185"] : ms < 48 * 3600e3 ? ["#f59e0b", "#fbbf24"] : ["#0d9488", "#34d399"];
+const bxDate = (s) => new Date(s * 1000).toLocaleDateString(locale(), { month: "short", day: "numeric" });
+const bxSpin = (id) => bentoBusy === id && S.task && !S.task.done ? " spin" : "";
+function bxRefresh(el, id, name) {
+  bentoBusy = id; el.classList.add("spin");
+  if (id !== "*") return refreshApp(id, name);
+  haptic(); act("refresh_all").then((r) => { if (!r.ok) toast(r.message, true); });
+}
+function bxHero() {
+  const next = (S.installed || []).filter((i) => i.expires).sort((a, b) => a.expires - b.expires)[0];
+  const ms = next ? next.expires * 1000 - Date.now() : 0, part = next ? Math.max(0, Math.min(1, appLeft(next)?.part ?? 0)) : 0;
+  const c = bxColour(ms), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5);
+  const value = !next ? "\u2014" : ms <= 0 ? "Expired" : d ? `${d}d ${h}h` : `${h}h`;
+  const arc = `d="M23 97A52 52 0 1 1 97 97" fill="none" stroke-width="9" stroke-linecap="round" pathLength="100"`;
+  const ids = S.app_ids, known = ids?.list && ids.free, vpn = S.setup.vpn;
+  const dots = Array.from({ length: known ? ids.max : 10 }, (_, k) => `<i class="${known && k < ids.left ? "on" : ""}"></i>`).join("");
+  return `<div class="bx-hero"><div class="bx-glass bx-gauge"><div class="bx-label">Next expiry</div>
+    <svg viewBox="0 0 120 108"><defs><linearGradient id="bxg"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>
+    <path ${arc} stroke="#1f2433"/>${part ? `<path ${arc} stroke="url(#bxg)" stroke-dasharray="${part * 100} 100"/>` : ""}
+    <text x="60" y="66" text-anchor="middle">${value}</text></svg>
+    <div class="bx-mono muted small">${next ? esc(dateText(next.expires, true)) : ""}</div></div>
+    <div class="bx-side"><button class="bx-glass bx-tile" ${S.setup.signed_in ? `onclick="push({kind:'appids'})"` : ""}><div class="bx-label">App IDs</div>
+    <div class="bx-dots">${dots}</div><div class="bx-mono small muted">${known ? `${ids.left}/${ids.max} left` : "\u2014"}</div></button>
+    <div class="bx-glass bx-tile"><div class="bx-label">Loopback VPN</div>
+    <div class="bx-mono" style="margin-top:8px;color:${vpn === true ? "#34d399" : "var(--muted)"}">${vpn === true ? "\u25cf READY" : vpn === false ? "\u25cb OFF" : "\u2026"}</div></div></div></div>`;
+}
+function bxRow(i) {
+  const ms = i.expires * 1000 - Date.now(), left = appLeft(i), c = bxColour(ms);
+  const pic = iconHtml(i, "i44");
+  return `<div class="li tap bx-glass bx-app" data-id="${esc(i.bundle_id)}"><button class="rowopen">
+    <span class="bx-ic"><span class="bx-glow" aria-hidden="true">${pic}</span><span class="bx-real">${pic}</span></span>
+    <span style="min-width:0"><span class="ell b" style="display:block" dir="auto">${esc(i.name)}</span>
+    <span class="bx-mono small muted" style="display:block">${ver(i.version)}</span>
+    ${i.expires ? `<span class="bx-mono small" style="display:block;color:${ms < 48 * 3600e3 ? c[1] : "var(--muted)"}">${ms <= 0 ? "Expired " : ""}${esc(bxDate(i.expires))}</span>` : ""}</span></button>
+    ${i.options.keep_signature ? "" : `<button class="get bx-sync${bxSpin(i.bundle_id) || bxSpin("*")}" aria-label="${t("Refresh")}" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
+      onclick="event.stopPropagation();bxRefresh(this, this.dataset.id, this.dataset.name)">${BX_SYNC}</button>`}
+    ${left ? `<span class="bx-line"><i style="width:${left.part * 100}%;background:${c[1]}"></i></span>` : ""}</div>`;
+}
+function bxLc() {
+  const apps = lcApps(), ups = apps.filter((a) => a.update).length;
+  return `<button class="bx-glass bx-wide" onclick="push({kind:'lcapps'})"><span class="grow"><span style="display:block">${t("In LiveContainer")}</span>
+    <span class="bx-mono small muted">${ups ? plural(ups, "update available", "updates available") : apps.length || ""}</span></span>
+    <span class="bx-strip">${apps.slice(0, 5).map((a) => iconHtml(lcPic(a), "i30")).join("")}</span>${chev()}</button>`;
+}
+VIEWS.home_apps = (p) => {
+  const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name)), other = S.other_apps || [], n = updatesCount();
+  return `<div class="large"><h1>${t("My Apps")}</h1></div><div class="bx">${bxHero()}
+    ${list.length ? `<button class="bx-glass bx-wide" onclick="bxRefresh(this.lastElementChild,'*')"><span class="grow">${t("Refresh all")}</span><span class="bx-sync${bxSpin("*")}">${BX_SYNC}</span></button>` : ""}
+    <button class="bx-glass bx-wide ${n ? "bx-up" : "bx-quiet"}" onclick="push({kind:'updates'})">${ic("update")}<span class="grow">${n ? plural(n, "update available", "updates available") : t("Updates")}</span>${chev()}</button>
+    <div class="mine">${batched(list, p, bxRow) || (other.length ? "" : `<div class="empty">${t("Apps you install from BariStore appear here.")}</div>`)}</div>
+    ${lcOnDevice() || S.lc_links?.length ? bxLc() : ""}${moduleFolders() ? `<div class="card">${moduleFolders()}</div>` : ""}
+    </div>${list.length ? foot(t("Touch and hold an app for more.")) : ""}${other.length ? otherApps(other, p.otherOpen) : ""}`;
+};

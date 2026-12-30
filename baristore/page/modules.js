@@ -739,3 +739,19 @@ function supporterRows(){
     <div class="card">${names.map((n,i)=>`<div class="li"><span class="mrnk ${i<3?"high":""}">${i+1}</span><span class="grow ell"><bdi>${n==="Anonymous"?t("Anonymous"):esc(n)}</bdi></span></div>`).join("")||
       `<div class="empty">${supportList?t("No public rankings yet."):t("Checking…")}</div>`}</div>`;
 }
+
+/* mystore-extask */
+
+const plainReview = reviewInstall;
+reviewInstall = (app, o, then) => {
+  const p = cur(), info = p.info, own = p.opts || {};
+  if (info?.state === "ok" && !info.extensions) return plainReview(app, o, then);   // nothing to remove
+  const go = (remove) => () => plainReview(app, { ...o, remove_extensions: remove,
+    main_profile: !remove && !!own.main_profile, watch_app: !remove && !!own.watch_app }, then);
+  const usual = o.remove_extensions ? 1 : 0;
+  const row = (n, icon, colour, name, note) => `<button class="signer" onclick="picked(${n})">${sq(icon, colour)}<div class="grow">
+    <div class="b">${name}${n === usual ? ' <span class="muted small">(your setting)</span>' : ""}</div><div class="muted small">${note}</div></div></button>`;
+  ask({ title: "Extensions", picks: [go(false), go(true)], html: () => `<div class="signers">
+    ${row(0, "puzzle", COLOURS.purple, "Normal", "Keep widgets, share sheet and other add-ons.")}
+    ${row(1, "trash", COLOURS.red, "Remove extensions", "Saves App IDs. Those add-ons will not work.")}</div>` });
+};

@@ -560,3 +560,9 @@ function pageHtml(title, body, end = "") {
 }
 const lab = (text) => `<div class="lab">${text}</div>`;
 const foot = (text) => `<div class="foot">${text}</div>`;
+
+/* mystore-name */
+
+const asMine = (s) => typeof s === "string" ? s.replace(/(?<![\/.\w])BariStore(?![\/\w])/g, "MyStore") : s;
+const renamed = (f) => (...args) => asMine(f(...args));
+t = renamed(t); tr = renamed(tr); plural = renamed(plural); translateText = renamed(translateText);

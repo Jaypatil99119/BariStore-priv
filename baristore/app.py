@@ -3082,7 +3082,7 @@ class App:
         BariStore's, "lc <bundle id>" one in LiveContainer): checked here, the page's words are not trusted."""
         words = spec.split(" ")
         if spec == "":
-            return home.Target("BariStore", ["baristore"], "baristore", "")
+            return home.Target("MyStore", ["mystore"], "baristore", "")
         lc = len(words) == 2 and words[0] == "lc"
         bundle_id = words[-1]
         if len(words) > 2 or len(words) == 2 and not lc or not links.ID.fullmatch(bundle_id):
@@ -3091,12 +3091,12 @@ class App:
             a = saved_lc_app(bundle_id)
             if a is None or not links.ID.fullmatch(a["bundle_id"]):
                 raise TaskError("LiveContainer does not have %s, or hides or locks it." % bundle_id)
-            return home.Target(a["name"], ["baristore", "open", "lcjit", a["bundle_id"]], "lcjit." + a["bundle_id"],
+            return home.Target(a["name"], ["mystore", "open", "lcjit", a["bundle_id"]], "lcjit." + a["bundle_id"],
                                a.get("icon", ""))
         e = installed_app(bundle_id)
         if e is None or not links.ID.fullmatch(e.bundle_id):
             raise TaskError("BariStore did not install %s." % bundle_id)
-        return home.Target(e.name, ["baristore", "open", "jit", e.bundle_id], "jit." + e.bundle_id, e.shown_icon())
+        return home.Target(e.name, ["mystore", "open", "jit", e.bundle_id], "jit." + e.bundle_id, e.shown_icon())
 
     def add_home(self, target, keep_running):
         """A profile with a Web Clip for `target` (home.py), handed to the browser from BariStore's own address;
@@ -4004,3 +4004,67 @@ def dir_size(d):
         return sum(os.path.getsize(os.path.join(d, n)) for n in os.listdir(d))
     except OSError:
         return 0
+
+# mystore-activity
+
+def _bx_setup():
+    import json, os, time
+    history = lambda: state.path("mystore-refresh-history.json")
+    plain = App.refresh
+
+    def refresh(self, entries):
+        start, before = time.time(), {e.bundle_id: e.expires for e in entries}
+        status, reason = "green", ""
+        try:
+            return plain(self, entries)
+        except BaseException as e:
+            renewed = any(x.expires > before.get(x.bundle_id, x.expires) for x in install.installed())
+            status, reason = "amber" if renewed else "red", (str(e) or type(e).__name__)[:160]
+            raise
+        finally:
+            try:
+                rows = state.read_json(history())
+                rows = rows if isinstance(rows, list) else []
+                rows.insert(0, {"at": start, "secs": time.time() - start, "status": status, "reason": reason})
+                state.write_private(history(), json.dumps(rows[:20]))
+            except Exception as e:
+                log("history: %s" % e)
+
+    def size(path):
+        if os.path.isfile(path):
+            return os.path.getsize(path)
+        return sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(path) for f in fs)
+
+    def bx_status(self):
+        def safe(f, other):
+            try:
+                return f()
+            except Exception:
+                return other
+        url = safe(anisette.chosen, "")
+        server = "automatic"
+        if url:
+            server = safe(lambda: anisette.advertised(gsa.http_client(), url) and "online", "no answer")
+        inbox = os.path.expanduser("~/Documents/Inbox")
+        rows = safe(lambda: state.read_json(history()), [])
+        def tail():
+            with open(state.path("baristore.log"), "rb") as f:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - 20000))
+                return f.read().decode("utf-8", "replace").splitlines()[-50:]
+        return {"history": rows if isinstance(rows, list) else [], "log": safe(tail, []),
+                "disk": [[label, safe(lambda: size(state.path(n)), 0)] for label, n in
+                         (("IPAs", "ipas"), ("Icons", "icons"), ("Catalog", "catalog.json"), ("Log", "baristore.log"))],
+                "inbox": safe(lambda: [[n, size(os.path.join(inbox, n))] for n in os.listdir(inbox) if n.lower().endswith(".ipa")], []),
+                "wifi": safe(netinfo.wifi_joined, None), "cell": safe(netinfo.cellular_up, None), "anisette": server}
+
+    App.refresh, App.bx_status = refresh, bx_status
+
+_bx_setup()
+
+# mystore-dropkeep
+
+def _drop_stored(self):
+    return stored_ipas()
+
+App.stored_names = _drop_stored

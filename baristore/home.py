@@ -19,7 +19,7 @@ import uuid
 from . import ashell, icons, png, texts
 
 KIND = "application/x-apple-aspen-config"
-PREFIX = "io.github.barismd.baristore.home"
+PREFIX = "io.github.barismd.mystore.home"
 SIZE = 180      # a Web Clip's icon, px
 NAVY = (0x15, 0x33, 0x7F)
 BOLT = ((13, 2), (3, 14), (11, 14), (10, 22), (20, 10), (12, 10))       # a lightning bolt in a 24-unit box
@@ -137,7 +137,7 @@ def file_name(label):
 def profile(target, picture):
     """The profile's bytes (a property list); `picture`: the icon's PNG or None."""
     ident = "%s.%s" % (PREFIX, target.key)
-    name = texts.say("BariStore on the Home Screen") if target.words == ["baristore"] else texts.say("{0} with JIT", target.label)
+    name = "MyStore on the Home Screen" if target.words == ["mystore"] else texts.say("{0} with JIT", target.label)
     clip = {"PayloadType": "com.apple.webClip.managed", "PayloadVersion": 1, "PayloadIdentifier": ident + ".clip",
             "PayloadUUID": str(uuid.uuid5(uuid.NAMESPACE_URL, ident + ".clip")), "PayloadDisplayName": target.label,
             "Label": target.label, "URL": address(target.words), "IsRemovable": True, "Precomposed": True,
