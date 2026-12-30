@@ -25,6 +25,10 @@ def path(name):
     return os.path.join(home(), name)
 
 
+# The command this copy is started with: a private MyStore copy (~/Documents/.mystore) has its own.
+COMMAND = "mystore" if os.sep + ".mystore" + os.sep in os.path.abspath(__file__) else "baristore"
+
+
 account = ""        # the Apple ID at work (accounts.py)
 
 

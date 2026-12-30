@@ -32,7 +32,7 @@ import shlex
 import json
 import urllib.parse
 
-from . import home
+from . import home, state
 from .log import line as log
 
 KINDS = {"module": ("id", "id"), "action": ("json",), "source": ("url",), "app": ("id",), "sourceapp": ("url", "id"), "ipa": ("url",),
@@ -105,7 +105,7 @@ def sidestore_url(what, key):
     """The address that has SideStore hand over its `what` ("certificate": its .p12 and password, "pairing": its
     pairing file) by opening `baristore open sidestore what key x?data=…` (its URLHandler). It decodes the address it
     is given to open twice, and adds `://pairingFile?data=…` to a pairing file's itself."""
-    back = home.address(["baristore", "open", "sidestore", what, key, ""]) + "/x"
+    back = home.address([state.COMMAND, "open", "sidestore", what, key, ""]) + "/x"
     twice = lambda text: urllib.parse.quote(urllib.parse.quote(text, safe=""), safe="")
     if what == "certificate":
         return "sidestore://certificate?callback_template=" + twice(back + "?data=$(BASE64_CERT)%20$(PASSWORD)")
@@ -193,10 +193,10 @@ def from_url(address):
         words = shlex.split(command)
     except ValueError:
         return None
-    if words == ["baristore"]:
+    if words == [state.COMMAND]:
         return {"do": "show"}
-    if words[:2] in (["baristore", "module"], ["baristore", "action"]):
+    if words[:2] in ([state.COMMAND, "module"], [state.COMMAND, "action"]):
         return words[1:]
-    if words[:2] == ["baristore", "open"]:
+    if words[:2] == [state.COMMAND, "open"]:
         return words[2:]
     return None

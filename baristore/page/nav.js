@@ -683,7 +683,7 @@ function lineNav(el) {
 const TAB_ICONS = { featured: "star", apps: "grid" };
 /** A tab's glyph: Options' is BariStore's own logo (owner after alpha.2), in its colours whether the tab is on or not. */
 const tabIcon = (k) => TAB_ICONS[k] ? ic(TAB_ICONS[k]) : '<img class="tabimg" src="logo.png" alt="" width="25" height="25">';
-const tabName = (k) => ({ featured: t("Featured"), apps: t("My Apps"), options: t("Options") })[k];
+const tabName = (k) => ({ featured: "Drop", apps: t("My Apps"), options: t("Options") })[k];
 let booted = false, chromeMade = false, selfChecked = false;
 /** A row dragged or swiped (Sources) is not drawn again under the finger: once let go, the page is. */
 let heldRender = false, lateRender = false;
@@ -726,9 +726,9 @@ function makeChrome() {
   if (setup) return;
   if (!chromeMade) {
     tabs.innerHTML = '<span class="lens"></span>' + TABS.map((k) =>
-      `<button data-t="${k}" onclick="switchTab(this.dataset.t)" aria-label="${tabName(k)}">${tabIcon(k)}<span>${tabName(k)}</span></button>`).join("");
+      `<button data-t="${k}" onclick="switchTab(this.dataset.t)" aria-label="${tabName(k)}">${k === "featured" ? TRAY : tabIcon(k)}<span>${tabName(k)}</span></button>`).join("");
     side.innerHTML = `<div class="brand"><img src="logo.png" alt="">BariStore</div>
-      ${TABS.map((k) => `<button class="it" data-t="${k}" onclick="switchTab(this.dataset.t)">${tabIcon(k)}<span>${tabName(k)}</span></button>`).join("")}
+      ${TABS.map((k) => `<button class="it" data-t="${k}" onclick="switchTab(this.dataset.t)">${k === "featured" ? TRAY : tabIcon(k)}<span>${tabName(k)}</span></button>`).join("")}
       <div class="ver">BariStore ${ver(S.version)}</div>`;
     chromeMade = true;
     lensX = null;
