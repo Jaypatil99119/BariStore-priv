@@ -6,5 +6,5 @@ VERSION = "1.7.6-alpha.1"
 
 # Where this build is published: the branch `baristore update` and the
 # install line take it from.
-REPOSITORY = "barismd/BariStore"
+REPOSITORY = "Jaypatil99119/BariStore-priv"
 BRANCH = "main"

@@ -22,7 +22,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import REPOSITORY, VERSION, http, state
+from . import VERSION, http, state
 from .log import line as log
 
 # BariStore's own AltSource (owner, 1.4.3: GitHub's API refused the store at
@@ -30,7 +30,7 @@ from .log import line as log
 # made every hour by .github/workflows/altsource.yml from each project's
 # GitHub releases, so no store asks GitHub's API. A default source, listed
 # first, removed as any other (owner, 1.4.3).
-OWN = "https://raw.githubusercontent.com/%s/altsource/apps.json" % REPOSITORY
+OWN = "https://raw.githubusercontent.com/barismd/BariStore/altsource/apps.json"  # upstream: the fork has no such branch
 
 
 def is_own(url):

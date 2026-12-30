@@ -560,3 +560,11 @@ function pageHtml(title, body, end = "") {
 }
 const lab = (text) => `<div class="lab">${text}</div>`;
 const foot = (text) => `<div class="foot">${text}</div>`;
+
+/* mystore-name */
+
+const asMine = (s) => typeof s === "string" ? s.replace(/(?<![\/.\w])BariStore(?![\/\w])/g, "MyStore") : s;
+// The support wording keeps the creator's name: the donations go to him.
+const creators = /^(Support BariStore|BariStore is free|Thank you! Telling a friend)/;
+const renamed = (f) => (...args) => creators.test(String(args[0])) ? f(...args) : asMine(f(...args));
+t = renamed(t); tr = renamed(tr); plural = renamed(plural); translateText = renamed(translateText);

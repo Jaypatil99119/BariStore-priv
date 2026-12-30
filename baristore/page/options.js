@@ -568,6 +568,7 @@ const DONATE = { coffee: "https://buymeacoffee.com/barismd", sponsors: "https://
 VIEWS.donate = () => pageHtml(t("Support BariStore"), `<div class="card"><div class="li" style="padding-top:16px;padding-bottom:16px">
       <img src="logo.png" alt="" width="52" height="52" style="border-radius:13px;flex:none">
       <div class="grow small" style="line-height:1.45">${t("BariStore is free, with no ads and no tracking. If you find it useful, your support helps its development continue.")}</div></div></div>
+    ${foot(`<bdi>MyStore is a fork of BariStore by barismd, the original creator. Donations below go to him. Please support him!</bdi>`)}
     <div class="card ics" style="margin-top:22px">
       ${navRow(`openOut('${DONATE.coffee}')`, sq("cup", COLOURS.orange), "Buy me a coffee")}
       ${navRow(`openOut('${DONATE.sponsors}')`, sq("heart", COLOURS.pink), "GitHub Sponsors")}</div>
