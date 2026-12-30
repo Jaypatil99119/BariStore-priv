@@ -19,10 +19,19 @@ CHANGES_URL = VERSION_URL.replace("__init__.py", "changes.json")
 TARBALL_URL = "https://codeload.github.com/%s/tar.gz/refs/heads/%s" % (REPOSITORY, BRANCH)
 
 
+def private_copy():
+    """The folder of a private MyStore copy (~/Documents/.mystore/app) when
+    this code runs from one, else None."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if os.path.basename(here) == "app" and os.path.basename(os.path.dirname(here)) == ".mystore":
+        return here
+    return None
+
+
 def app_dir():
     """Where the install keeps the code (~/Documents/.baristore/app, holding
-    the package `baristore`)."""
-    return state.path("app")
+    the package `baristore`); a private MyStore copy updates itself."""
+    return private_copy() or state.path("app")
 
 
 def key(version):
@@ -156,7 +165,7 @@ def download_and_replace(step):
     old = app_dir() + ".old"
     command = os.path.join(os.path.dirname(state.home()), "bin", "baristore")
     staged = command + ".new"
-    replace_command = os.path.isfile(command)
+    replace_command = not private_copy() and os.path.isfile(command)  # leave `baristore` alone
     state.remove_tree(old)
     try:
         if replace_command:
